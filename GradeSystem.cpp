@@ -3,11 +3,13 @@
 #include <fstream>
 #include <algorithm>
 
+// Деструктор: освобождает динамическую память, выделенную под объекты преподавателей и студентов
 GradeSystem::~GradeSystem() {
     for (auto t : teachers) delete t;
     for (auto s : students) delete s;
 }
 
+// Проверяет, закреплён ли преподаватель teacherId за предметом subjectId
 bool GradeSystem::isTeacherAssigned(int teacherId, int subjectId) const {
     for (const auto& subj : subjects) {
         if (subj.id == subjectId && subj.teacherId == teacherId) return true;
@@ -15,6 +17,7 @@ bool GradeSystem::isTeacherAssigned(int teacherId, int subjectId) const {
     return false;
 }
 
+// Проверяет, зачислен ли студент studentId на предмет subjectId
 bool GradeSystem::isStudentEnrolled(int studentId, int subjectId) const {
     for (const auto& subj : subjects) {
         if (subj.id == subjectId) {
@@ -24,18 +27,21 @@ bool GradeSystem::isStudentEnrolled(int studentId, int subjectId) const {
     return false;
 }
 
+// Ищет и возвращает указатель на объект преподавателя по его ID
 Teacher* GradeSystem::getTeacher(int id) const {
     for (auto t : teachers) if (t->getId() == id) return t;
     return nullptr;
 }
 
+// Ищет и возвращает указатель на объект студента по его ID
 Student* GradeSystem::getStudent(int id) const {
     for (auto s : students) if (s->getId() == id) return s;
     return nullptr;
 }
 
-// Суперпользователь
+// --- Действия суперпользователя (администратора) ---
 
+// Создаёт нового преподавателя с уникальным ID и добавляет его в систему
 int GradeSystem::addTeacher(const Superuser&, const std::string& name) {
     int id = nextUserId++;
     teachers.push_back(new Teacher(id, name));
@@ -43,6 +49,7 @@ int GradeSystem::addTeacher(const Superuser&, const std::string& name) {
     return id;
 }
 
+// Создаёт нового студента с уникальным ID и добавляет его в систему
 int GradeSystem::addStudent(const Superuser&, const std::string& name) {
     int id = nextUserId++;
     students.push_back(new Student(id, name));
@@ -50,6 +57,7 @@ int GradeSystem::addStudent(const Superuser&, const std::string& name) {
     return id;
 }
 
+// Создаёт новый учебный предмет от имени администратора (пока без назначенного преподавателя)
 int GradeSystem::addSubjectByAdmin(const Superuser&, const std::string& name) {
     int id = nextSubjectId++;
     subjects.push_back({id, name, -1, {}});
@@ -57,6 +65,7 @@ int GradeSystem::addSubjectByAdmin(const Superuser&, const std::string& name) {
     return id;
 }
 
+// Назначает преподавателя ответственным за указанный предмет
 void GradeSystem::assignTeacherToSubject(const Superuser&, int teacherId, int subjectId) {
     for (auto& subj : subjects) {
         if (subj.id == subjectId) {
@@ -67,6 +76,7 @@ void GradeSystem::assignTeacherToSubject(const Superuser&, int teacherId, int su
     }
 }
 
+// Зачисляет студента на указанный предмет (если он ещё не был записан)
 void GradeSystem::assignStudentToSubject(const Superuser&, int studentId, int subjectId) {
     for (auto& subj : subjects) {
         if (subj.id == subjectId) {
@@ -79,8 +89,9 @@ void GradeSystem::assignStudentToSubject(const Superuser&, int studentId, int su
     }
 }
 
-// Преподаватель
+// --- Действия преподавателя ---
 
+// Создаёт новый предмет от имени преподавателя и автоматически привязывает его к автору
 int GradeSystem::addSubjectByTeacher(const Teacher& teacher, const std::string& name) {
     int id = nextSubjectId++;
     subjects.push_back({id, name, teacher.getId(), {}});
@@ -88,6 +99,7 @@ int GradeSystem::addSubjectByTeacher(const Teacher& teacher, const std::string& 
     return id;
 }
 
+// Назначает другого преподавателя на выбранный предмет
 void GradeSystem::assignTeacher(const Teacher& teacher, int targetTeacherId, int subjectId) {
     for (auto& subj : subjects) {
         if (subj.id == subjectId) {
@@ -98,6 +110,7 @@ void GradeSystem::assignTeacher(const Teacher& teacher, int targetTeacherId, int
     }
 }
 
+// Записывает студента на выбранный предмет от имени преподавателя
 void GradeSystem::assignStudent(const Teacher& teacher, int studentId, int subjectId) {
     for (auto& subj : subjects) {
         if (subj.id == subjectId) {
@@ -110,6 +123,7 @@ void GradeSystem::assignStudent(const Teacher& teacher, int studentId, int subje
     }
 }
 
+// Добавляет тему доклада по предмету (только если преподаватель закреплён за этим предметом)
 int GradeSystem::addReport(const Teacher& teacher, int subjectId, const std::string& topic) {
     if (!isTeacherAssigned(teacher.getId(), subjectId)) return -1;
     int id = nextReportId++;
@@ -118,6 +132,7 @@ int GradeSystem::addReport(const Teacher& teacher, int subjectId, const std::str
     return id;
 }
 
+// Добавляет новую лабораторную работу по предмету
 int GradeSystem::addLabWork(const Teacher& teacher, int subjectId, const std::string& title) {
     if (!isTeacherAssigned(teacher.getId(), subjectId)) return -1;
     int id = nextLabId++;
@@ -126,6 +141,7 @@ int GradeSystem::addLabWork(const Teacher& teacher, int subjectId, const std::st
     return id;
 }
 
+// Подтверждает заявку студента на выбранный доклад
 void GradeSystem::approveReportRegistration(const Teacher& teacher, int reportId) {
     for (auto& rep : reports) {
         if (rep.id == reportId && isTeacherAssigned(teacher.getId(), rep.subjectId) && rep.studentId != -1) {
@@ -136,6 +152,7 @@ void GradeSystem::approveReportRegistration(const Teacher& teacher, int reportId
     }
 }
 
+// Выставляет зачёт или незачёт за сданный студентом доклад
 void GradeSystem::gradeReport(const Teacher& teacher, int reportId, bool passed) {
     for (auto& rep : reports) {
         if (rep.id == reportId && isTeacherAssigned(teacher.getId(), rep.subjectId) && rep.isSubmitted) {
@@ -146,6 +163,7 @@ void GradeSystem::gradeReport(const Teacher& teacher, int reportId, bool passed)
     }
 }
 
+// Проверяет лабораторную работу студента: принимает с оценкой (1–10) или отклоняет на доработку
 void GradeSystem::gradeLabWork(const Teacher& teacher, int labId, int studentId, bool accepted, int grade) {
     int subjId = -1;
     for (const auto& l : labs) if (l.id == labId) subjId = l.subjectId;
@@ -167,6 +185,7 @@ void GradeSystem::gradeLabWork(const Teacher& teacher, int labId, int studentId,
     }
 }
 
+// Выводит в консоль текущую ведомость успеваемости всех студентов по выбранному предмету
 void GradeSystem::printSubjectGrades(const Teacher& teacher, int subjectId) const {
     std::cout << "\n=== Ведомость по предмету ID " << subjectId << " (запрос от " << teacher.getName() << ") ===\n";
     for (const auto& subj : subjects) {
@@ -198,135 +217,3 @@ void GradeSystem::printSubjectGrades(const Teacher& teacher, int subjectId) cons
         }
     }
 }
-
-// студент
-
-void GradeSystem::registerForReport(const Student& student, int reportId) {
-    for (auto& rep : reports) {
-        if (rep.id == reportId && rep.studentId == -1 && isStudentEnrolled(student.getId(), rep.subjectId)) {
-            rep.studentId = student.getId();
-            rep.isApproved = false;
-            std::cout << "[Студент " << student.getName() << "] Записался на доклад #" << reportId << " (\"" << rep.topic << "\")\n";
-            return;
-        }
-    }
-}
-
-void GradeSystem::cancelReportRegistration(const Student& student, int reportId) {
-    for (auto& rep : reports) {
-        if (rep.id == reportId && rep.studentId == student.getId()) {
-            if (!rep.isApproved) {
-                rep.studentId = -1;
-                rep.isSubmitted = false;
-                std::cout << "[Студент " << student.getName() << "] Отменил запись на доклад #" << reportId << " (доклад снова свободен)\n";
-            } else {
-                std::cout << "[Ошибка] Нельзя отменить запись на доклад #" << reportId << " — она уже утверждена преподавателем!\n";
-            }
-            return;
-        }
-    }
-}
-
-void GradeSystem::submitReport(const Student& student, int reportId) {
-    for (auto& rep : reports) {
-        if (rep.id == reportId && rep.studentId == student.getId() && rep.isApproved) {
-            rep.isSubmitted = true;
-            std::cout << "[Студент " << student.getName() << "] Отметил сдачу доклада #" << reportId << " (ожидает проверки)\n";
-            return;
-        }
-    }
-}
-
-void GradeSystem::submitLabWork(const Student& student, int labId) {
-    int subjId = -1;
-    for (const auto& l : labs) if (l.id == labId) subjId = l.subjectId;
-    if (!isStudentEnrolled(student.getId(), subjId)) return;
-
-        for (auto& sub : labSubmissions) {
-        if (sub.labId == labId && sub.studentId == student.getId()) {
-            if (sub.status == "Отвергнута" || sub.status == "Не сдана") {
-                sub.status = "На проверке";
-                std::cout << "[Студент " << student.getName() << "] Повторно отправил лабу #" << labId << " на проверку\n";
-            } else {
-                std::cout << "[Уведомление] Лаба #" << labId << " уже сдана или проверяется.\n";
-            }
-            return;
-        }
-    }
-    labSubmissions.push_back({labId, student.getId(), "На проверке", 0});
-    std::cout << "[Студент " << student.getName() << "] Отправил лабу #" << labId << " на проверку\n";
-}
-
-void GradeSystem::printStudentGrades(const Student& student) const {
-    std::cout << "\n=== Успеваемость студента: " << student.getName() << " ===\n";
-    for (const auto& subj : subjects) {
-        if (isStudentEnrolled(student.getId(), subj.id)) {
-            std::cout << "Предмет: " << subj.name << "\n";
-            for (const auto& rep : reports) {
-                if (rep.subjectId == subj.id && rep.studentId == student.getId()) {
-                    std::cout << "  * Доклад \"" << rep.topic << "\": " << rep.grade << "\n";
-                }
-            }
-            for (const auto& lab : labs) {
-                if (lab.subjectId == subj.id) {
-                    std::string status = "Не сдана";
-                    int gr = 0;
-                    for (const auto& sub : labSubmissions) {
-                        if (sub.labId == lab.id && sub.studentId == student.getId()) {
-                            status = sub.status;
-                            gr = sub.grade;
-                        }
-                    }
-                    std::cout << "  * Лаба \"" << lab.title << "\": " << status;
-                    if (status == "Сдана") std::cout << " (" << gr << "/10)";
-                    std::cout << "\n";
-                }
-            }
-        }
-    }
-}
-
-// приложение выгрузки итогов
-
-void GradeSystem::exportResultsToFile(const std::string& filename) const {
-    std::ofstream out(filename);
-    if (!out.is_open()) return;
-
-    out << "====================================================\n";
-    out << "       ИТОГОВАЯ ВЕДОМОСТЬ УСПЕВАЕМОСТИ ПО ПРЕДМЕТАМ   \n";
-    out << "====================================================\n\n";
-
-    for (const auto& subj : subjects) {
-        Teacher* t = getTeacher(subj.teacherId);
-        out << "ПРЕДМЕТ: " << subj.name << " (Преподаватель: " << (t ? t->getName() : "Не назначен") << ")\n";
-        out << "----------------------------------------------------\n";
-        for (int stId : subj.studentIds) {
-            Student* st = getStudent(stId);
-            out << "Студент: " << (st ? st->getName() : "ID " + std::to_string(stId)) << "\n";
-            for (const auto& rep : reports) {
-                if (rep.subjectId == subj.id && rep.studentId == stId) {
-                    out << "  [Доклад] " << rep.topic << " -> " << rep.grade << "\n";
-                }
-            }
-            for (const auto& lab : labs) {
-                if (lab.subjectId == subj.id) {
-                    std::string status = "Не сдана";
-                    int gr = 0;
-                    for (const auto& sub : labSubmissions) {
-                        if (sub.labId == lab.id && sub.studentId == stId) {
-                            status = sub.status;
-                            gr = sub.grade;
-                        }
-                    }
-                    out << "  [Лаб. работа] " << lab.title << " -> " << status;
-                    if (status == "Сдана") out << " (Оценка: " << gr << "/10)";
-                    out << "\n";
-                }
-            }
-        }
-        out << "\n";
-    }
-    out.close();
-    std::cout << "\n[Система] Итоговая ведомость успешно выгружена в файл: " << filename << "\n";
-}
-

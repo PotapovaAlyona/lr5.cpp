@@ -5,12 +5,16 @@
 
 using namespace std;
 
+// Главная точка входа в консольное приложение системы учёта успеваемости
 int main() {
     setlocale(LC_ALL, "Russian");
+
+    // Инициализация системы-посредника (Mediator) и получение единственного экземпляра администратора (Singleton)
     GradeSystem sys;
     Superuser& admin = Superuser::getInstance();
 
     int roleChoice = -1;
+    // Главный цикл выбора роли пользователя и основных действий системы
     while (roleChoice != 0) {
         cout << "\n=========================================\n";
         cout << "     СИСТЕМА УЧЕТА И ВЫСТАВЛЕНИЯ ОЦЕНОК  \n";
@@ -24,6 +28,7 @@ int main() {
         cout << "> ";
         if (!(cin >> roleChoice)) break;
 
+        // Ветка меню для Суперпользователя (управление преподавателями, студентами и предметами)
         if (roleChoice == 1) {
             int act = -1;
             while (act != 0) {
@@ -64,7 +69,9 @@ int main() {
                     sys.assignStudentToSubject(admin, stId, sId);
                 }
             }
-        } else if (roleChoice == 2) {
+        }
+        // Ветка меню для Преподавателя (авторизация по ID, создание заданий, проверка и оценивание работ)
+        else if (roleChoice == 2) {
             int tId;
             cout << "Введите ваш ID преподавателя: ";
             cin >> tId;
@@ -148,7 +155,9 @@ int main() {
                     sys.printSubjectGrades(*teacher, subjId);
                 }
             }
-        } else if (roleChoice == 3) {
+        }
+        // Ветка меню для Студента (авторизация по ID, запись/отмена докладов, сдача работ и просмотр оценок)
+        else if (roleChoice == 3) {
             int stId;
             cout << "Введите ваш ID студента: ";
             cin >> stId;
@@ -192,7 +201,9 @@ int main() {
                     sys.printStudentGrades(*student);
                 }
             }
-        } else if (roleChoice == 4) {
+        }
+        // Выгрузка итоговой ведомости успеваемости в текстовый файл grades_report.txt
+        else if (roleChoice == 4) {
             sys.exportResultsToFile("grades_report.txt");
         }
     }
